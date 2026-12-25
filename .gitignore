@@ -1,0 +1,12 @@
+# API 키
+.env
+
+# 수집 원본 데이터 (용량 큼)
+**/data/raw/
+**/data/*.db
+
+# 실행 로그
+collect_log.txt
+
+__pycache__/
+.ipynb_checkpoints/

@@ -1,17 +1,21 @@
 """
 data/tft.db 의 경기 원본(matches 테이블) → 분석용 표 3개로 펼친다.
-같은 DB에 participants / units / traits 테이블로 저장하고, CSV로도 내보낸다.
+같은 DB에 players / units / traits 테이블로 저장하고, CSV로도 내보낸다.
 
-  data/processed/participants.csv : 경기 x 플레이어 1행 (순위, 레벨, 골드, 딜량 등)
-  data/processed/units.csv        : 플레이어가 마지막 보드에 올린 유닛 1행 (성급, 아이템)
-  data/processed/traits.csv       : 플레이어가 활성화한 특성 1행 (단계)
+  players : 한 경기의 플레이어 1명 = 1행 (순위, 레벨, 골드 등)
+  units   : 플레이어가 마지막 보드에 올린 유닛 1개 = 1행 (성급, 코스트, 아이템)
+  traits  : 플레이어가 활성화한 특성 1개 = 1행 (특성 단계)
+
+열 이름과 뜻은 docs/데이터_사전.pdf 참고.
 
 사용법: python src/flatten.py              # 저장된 경기 전부
        python src/flatten.py --set 19     # 세트 19 경기만
 """
 import argparse
 import json
+import re
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -19,6 +23,15 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "data" / "tft.db"
 OUT_DIR = BASE_DIR / "data" / "processed"
+KST = timezone(timedelta(hours=9))
+RANKED_QUEUE = 1100  # 랭크 게임
+
+
+def clean_name(raw: str) -> str:
+    """'DA_Olaf19' → 'Olaf', 'DA_19_Ahri' → 'Ahri', 'DA_Juggernaut19_Emblem' → 'Juggernaut_Emblem'"""
+    s = raw[3:] if raw.startswith("DA_") else raw
+    s = s.replace("19", "")
+    return re.sub(r"_+", "_", s).strip("_")
 
 
 def main():
@@ -33,58 +46,62 @@ def main():
     sql, params = "SELECT match_id, raw_json FROM matches", ()
     if args.set:
         sql, params = sql + " WHERE set_number = ?", (args.set,)
-    for mid, raw in con.execute(sql, params):
-        m = json.loads(raw)
-        info = m.get("info", {})
-        if info.get("queue_id") not in (1100, None):  # 1100 = 랭크 게임
+
+    for match_id, raw in con.execute(sql, params).fetchall():
+        info = json.loads(raw).get("info", {})
+        if info.get("queue_id") != RANKED_QUEUE:
             continue
+        game_time = datetime.fromtimestamp(info.get("game_datetime", 0) / 1000, KST).strftime("%Y-%m-%d %H:%M")
 
         for p in info.get("participants", []):
-            key = {"match_id": mid, "puuid": p.get("puuid")}
+            key = {"match_id": match_id, "player_id": p.get("puuid")}
+            rank = p.get("placement")
             players.append({
                 **key,
-                "game_datetime": info.get("game_datetime"),
-                "game_version": info.get("game_version"),
-                "set_number": info.get("tft_set_number"),
-                "placement": p.get("placement"),
-                "top4": int(p.get("placement", 9) <= 4),
+                "game_time": game_time,
+                "season": info.get("tft_set_number"),
+                "rank": rank,
+                "is_top4": int(rank <= 4),
                 "level": p.get("level"),
                 "last_round": p.get("last_round"),
                 "gold_left": p.get("gold_left"),
-                "players_eliminated": p.get("players_eliminated"),
-                "damage_to_players": p.get("total_damage_to_players"),
-                "time_eliminated": p.get("time_eliminated"),
-                "n_units": len(p.get("units", [])),
-                "n_active_traits": sum(1 for t in p.get("traits", []) if t.get("tier_current", 0) > 0),
+                "survive_min": round(p.get("time_eliminated", 0) / 60, 1),
+                "unit_count": len(p.get("units", [])),
+                "trait_count": sum(1 for t in p.get("traits", []) if t.get("tier_current", 0) > 0),
             })
             for u in p.get("units", []):
-                items = u.get("itemNames", [])
+                items = [clean_name(i) for i in u.get("itemNames", [])]
                 units.append({
                     **key,
-                    "placement": p.get("placement"),
-                    "unit": u.get("character_id"),
+                    "rank": rank,
+                    "unit_name": clean_name(u.get("character_id", "")),
                     "star": u.get("tier"),
-                    "rarity": u.get("rarity"),
-                    "n_items": len(items),
+                    "cost": u.get("rarity", 0) + 1,
+                    "item_count": len(items),
                     "items": "|".join(items),
                 })
             for t in p.get("traits", []):
                 if t.get("tier_current", 0) > 0:
                     traits.append({
                         **key,
-                        "placement": p.get("placement"),
-                        "trait": t.get("name"),
-                        "num_units": t.get("num_units"),
-                        "tier_current": t.get("tier_current"),
-                        "tier_total": t.get("tier_total"),
-                        "style": t.get("style"),
+                        "rank": rank,
+                        "trait_name": clean_name(t.get("name", "")),
+                        "unit_count": t.get("num_units"),
+                        "trait_level": t.get("tier_current"),
+                        "trait_max_level": t.get("tier_total"),
+                        "color_grade": t.get("style"),
                     })
 
-    for name, rows in [("participants", players), ("units", units), ("traits", traits)]:
+    # 예전 이름으로 만든 표·파일 정리
+    con.execute("DROP TABLE IF EXISTS participants")
+    (OUT_DIR / "participants.csv").unlink(missing_ok=True)
+
+    for name, rows in [("players", players), ("units", units), ("traits", traits)]:
         df = pd.DataFrame(rows)
         df.to_csv(OUT_DIR / f"{name}.csv", index=False, encoding="utf-8-sig")
         df.to_sql(name, con, if_exists="replace", index=False)
         print(f"{name}: {len(df):,}행")
+    con.commit()
     con.close()
 
 

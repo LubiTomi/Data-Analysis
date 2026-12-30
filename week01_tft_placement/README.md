@@ -3,7 +3,7 @@
 같은 레벨까지 올라간 두 사람 중 왜 한 명은 1등이고 한 명은 8등일까요?
 전략적 팀 전투(TFT) 한국 서버 최상위권 랭크 경기 4,691판으로 답을 찾아본 프로젝트입니다.
 
-**[보고서 (PDF, 13쪽)](docs/week01_보고서.pdf)** · **[분석 노트북](01_EDA.ipynb)** · **[Colab에서 열기](https://colab.research.google.com/github/LubiTomi/STUDY/blob/main/week01_tft_placement/01_EDA.ipynb)** · [데이터 사전](docs/데이터_사전.pdf)
+**[보고서 (PDF, 13쪽)](docs/week01_보고서.pdf)** · **[분석 노트북](01_EDA.ipynb)** · **[Colab에서 열기](https://colab.research.google.com/github/LubiTomi/Data-Analysis/blob/main/week01_tft_placement/01_EDA.ipynb)** · [데이터 사전](docs/데이터_사전.pdf)
 
 ## 주요 결과
 

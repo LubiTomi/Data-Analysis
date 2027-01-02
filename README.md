@@ -8,7 +8,7 @@
 | 주차 | 프로젝트 | 핵심 결과 | 사용 기술 |
 |---|---|---|---|
 | 01 | [TFT, 무엇이 순위를 가르는가](week01_tft_placement) | 최종 보드만으로 4등 이내 여부를 정확도 85%로 분류 | Python, SQLite, pandas, scikit-learn |
-| 02 | [채권은 왜 급락했을까](week02_bond) | 계속 낮은 급락 40건 중 27건의 이유 후보를 공시와 기사로 확인 | Python, OpenDART API, pandas |
+| 02 | [채권은 왜 급락했을까](week02_bond) | 한 회사의 위기가 다른 회사 채권으로 번진 과정을 시세, 공시, 기사로 확인 | Python, OpenDART API, pandas |
 
 ## 폴더 구조
 

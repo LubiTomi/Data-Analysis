@@ -2,7 +2,7 @@
 
 채권 가격이 갑자기 떨어지면 이유가 궁금해집니다. 2026년 1~10월 장내 채권 거래 기록에서 급락한 채권을 찾고, DART 공시로 그 이유를 찾아본 프로젝트입니다.
 
-**[보고서 (PDF, 10쪽)](docs/week02_보고서.pdf)** · **[분석 노트북](02_급락_이유_찾기.ipynb)** · **[Colab에서 열기](https://colab.research.google.com/github/LubiTomi/Data-Analysis/blob/main/week02_bond/02_급락_이유_찾기.ipynb)**
+**[보고서 (PDF, 10쪽)](docs/week02_보고서.pdf)** · **[분석 노트북](채권_프로젝트2.ipynb)** · **[Colab에서 열기](https://colab.research.google.com/github/LubiTomi/Data-Analysis/blob/main/week02_bond/채권_프로젝트2.ipynb)**
 
 ## 주요 결과
 
@@ -35,7 +35,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `02_급락_이유_찾기.ipynb` | 이번 주 분석 |
+| `채권_프로젝트2.ipynb` | 이번 주 분석 |
 | `채권정보API.ipynb` | 시세·기본정보 수집과 지난 과제 분석 |
 | `csv파일/` | 수집한 데이터와 분석 결과 |
 | `csv파일/drop_final.csv` | 급락 83건의 유형과 이유 |
@@ -43,9 +43,9 @@
 
 ## 실행 방법
 
-위의 Colab 링크에서 **런타임 → 모두 실행**을 누르면 됩니다. 인증키는 필요 없습니다.
-
-공시를 새로 받으려면 코랩 보안 비밀에 `DART_KEY`를 넣고, 첫 번째 코드 칸의 `GET_NEW`를 `True`로 바꿉니다.
+1. 위의 Colab 링크로 노트북을 엽니다.
+2. `csv파일/`의 `bond_price_raw.csv`와 `bond_merged.csv`를 구글 드라이브의 `bond_project` 폴더에 넣습니다.
+3. [OpenDART](https://opendart.fss.or.kr)에서 받은 인증키를 코랩 보안 비밀에 `DART_KEY`라는 이름으로 넣고 차례로 실행합니다.
 
 ## 한계
 
